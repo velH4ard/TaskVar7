@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import ru.university.task7.model.Disk;
 
 public class DiskRepositoryInMemoryImpl implements DiskRepository {
+    private int next = 1;
     private ArrayList<Disk> disks = new ArrayList<>();
 
     public ArrayList<Disk> getAll() {
@@ -19,8 +20,9 @@ public class DiskRepositoryInMemoryImpl implements DiskRepository {
         return null;
     }
 
-    public void create(Disk disk) {
-        disks.add(disk);
+    public int create(Disk disk) {
+        disks.add(new Disk(next, disk.getName(), disk.getDescription(), disk.getTypeId(), disk.getCats()));
+        return next++;
     }
 
     public boolean update(Disk disk) {

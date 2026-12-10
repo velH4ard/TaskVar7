@@ -1,27 +1,28 @@
 package ru.university.task7.service;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import ru.university.task7.model.Category;
 import ru.university.task7.model.Disk;
 import ru.university.task7.model.DiskType;
+import ru.university.task7.repository.DictionaryRepository;
+import ru.university.task7.repository.DictionaryRepositoryInMemoryImpl;
 import ru.university.task7.repository.DiskRepository;
 
 public class DiskService {
-    private DiskRepository repo;
-    private ArrayList<DiskType> types = new ArrayList<>();
-    private ArrayList<Category> categories = new ArrayList<>();
-    private int nextDisk = 1;
-    private int nextType = 1;
-    private int nextCategory = 1;
+    private final DiskRepository repo;
+    private final DictionaryRepository types;
+    private final DictionaryRepository categories;
 
     public DiskService(DiskRepository repo) {
+        this(repo, new DictionaryRepositoryInMemoryImpl("DVD", "CD-R", "mini-disc"),
+                new DictionaryRepositoryInMemoryImpl("фильмы", "музыка", "ПО"));
+    }
+
+    public DiskService(DiskRepository repo, DictionaryRepository types, DictionaryRepository categories) {
         this.repo = repo;
-        addType("DVD");
-        addType("CD-R");
-        addType("mini-disc");
-        addCategory("фильмы");
-        addCategory("музыка");
-        addCategory("ПО");
+        this.types = types;
+        this.categories = categories;
     }
 
     public ArrayList<Disk> getAll() {
@@ -29,43 +30,23 @@ public class DiskService {
     }
 
     public ArrayList<DiskType> getTypes() {
-        return new ArrayList<>(types);
+        ArrayList<DiskType> list = new ArrayList<>();
+        types.getAll().forEach((id, name) -> list.add(new DiskType(id, name)));
+        return list;
     }
 
     public ArrayList<Category> getCategories() {
-        return new ArrayList<>(categories);
+        ArrayList<Category> list = new ArrayList<>();
+        categories.getAll().forEach((id, name) -> list.add(new Category(id, name)));
+        return list;
     }
 
     public int addType(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return -1;
-        }
-        name = name.trim();
-        for (DiskType t : types) {
-            if (t.getName().equalsIgnoreCase(name)) {
-                return -1;
-            }
-        }
-        types.add(new DiskType(nextType, name));
-        return nextType++;
+        return validName(name) ? types.add(name.trim()) : -1;
     }
 
     public boolean renameType(int id, String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return false;
-        }
-        name = name.trim();
-        for (DiskType t : types) {
-            if (t.getId() != id && t.getName().equalsIgnoreCase(name)) {
-                return false;
-            }
-        }
-        DiskType t = getType(id);
-        if (t == null) {
-            return false;
-        }
-        t.setName(name);
-        return true;
+        return validName(name) && types.rename(id, name.trim());
     }
 
     public boolean deleteType(int id) {
@@ -74,54 +55,20 @@ public class DiskService {
                 return false;
             }
         }
-        for (int i = 0; i < types.size(); i++) {
-            if (types.get(i).getId() == id) {
-                types.remove(i);
-                return true;
-            }
-        }
-        return false;
+        return types.delete(id);
     }
 
     public DiskType getType(int id) {
-        for (DiskType t : types) {
-            if (t.getId() == id) {
-                return t;
-            }
-        }
-        return null;
+        String name = types.getAll().get(id);
+        return name == null ? null : new DiskType(id, name);
     }
 
     public int addCategory(String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return -1;
-        }
-        name = name.trim();
-        for (Category c : categories) {
-            if (c.getName().equalsIgnoreCase(name)) {
-                return -1;
-            }
-        }
-        categories.add(new Category(nextCategory, name));
-        return nextCategory++;
+        return validName(name) ? categories.add(name.trim()) : -1;
     }
 
     public boolean renameCategory(int id, String name) {
-        if (name == null || name.trim().isEmpty()) {
-            return false;
-        }
-        name = name.trim();
-        for (Category c : categories) {
-            if (c.getId() != id && c.getName().equalsIgnoreCase(name)) {
-                return false;
-            }
-        }
-        Category c = getCategory(id);
-        if (c == null) {
-            return false;
-        }
-        c.setName(name);
-        return true;
+        return validName(name) && categories.rename(id, name.trim());
     }
 
     public boolean deleteCategory(int id) {
@@ -130,30 +77,24 @@ public class DiskService {
                 return false;
             }
         }
-        for (int i = 0; i < categories.size(); i++) {
-            if (categories.get(i).getId() == id) {
-                categories.remove(i);
-                return true;
-            }
-        }
-        return false;
+        return categories.delete(id);
     }
 
     public Category getCategory(int id) {
-        for (Category c : categories) {
-            if (c.getId() == id) {
-                return c;
-            }
-        }
-        return null;
+        String name = categories.getAll().get(id);
+        return name == null ? null : new Category(id, name);
     }
+
+    private boolean validName(String name) {
+        return name != null && !name.trim().isEmpty();
+    }
+
 
     public int addDisk(String name, String description, int typeId, ArrayList<Integer> cats) {
         if (!validDisk(name, description, typeId, cats)) {
             return -1;
         }
-        repo.create(new Disk(nextDisk, name.trim(), description.trim(), typeId, cats));
-        return nextDisk++;
+        return repo.create(new Disk(0, name.trim(), description.trim(), typeId, cats));
     }
 
     public boolean editDisk(int id, String name, String description, int typeId, ArrayList<Integer> cats) {
@@ -176,9 +117,9 @@ public class DiskService {
         if (text == null || text.trim().isEmpty()) {
             return found;
         }
-        text = text.trim().toLowerCase();
+        text = text.trim().toLowerCase(Locale.ROOT);
         for (Disk d : repo.getAll()) {
-            if (d.getDescription().toLowerCase().contains(text)) {
+            if (d.getDescription().toLowerCase(Locale.ROOT).contains(text)) {
                 found.add(d);
             }
         }

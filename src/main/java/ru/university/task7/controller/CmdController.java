@@ -2,11 +2,13 @@ package ru.university.task7.controller;
 
 import java.util.ArrayList;
 import java.util.Scanner;
+import org.springframework.stereotype.Controller;
 import ru.university.task7.model.Category;
 import ru.university.task7.model.Disk;
 import ru.university.task7.model.DiskType;
 import ru.university.task7.service.DiskService;
 
+@Controller
 public class CmdController {
     private DiskService service;
     private Scanner scanner;
@@ -137,7 +139,11 @@ public class CmdController {
             System.out.println("3 - переименовать");
             System.out.println("4 - удалить");
             System.out.println("0 - назад");
-            String n = readLine("выбор: ");
+            System.out.print("выбор: ");
+            if (!scanner.hasNextLine()) {
+                return;
+            }
+            String n = scanner.nextLine();
             if (n.equals("0")) {
                 return;
             } else if (n.equals("1")) {
@@ -189,6 +195,6 @@ public class CmdController {
 
     private String readLine(String text) {
         System.out.print(text);
-        return scanner.nextLine();
+        return scanner.hasNextLine() ? scanner.nextLine() : "";
     }
 }

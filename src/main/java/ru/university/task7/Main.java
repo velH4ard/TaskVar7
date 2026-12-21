@@ -1,30 +1,28 @@
 package ru.university.task7;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.sql.SQLException;
 import java.util.Scanner;
-import javax.sql.DataSource;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 import ru.university.task7.controller.CmdController;
-import ru.university.task7.repository.Database;
-import ru.university.task7.repository.DictionaryRepositoryDatabaseImpl;
-import ru.university.task7.repository.DictionaryRepositoryDatabaseImpl.Table;
-import ru.university.task7.repository.DiskRepositoryDatabaseImpl;
-import ru.university.task7.service.DiskService;
 
+@SpringBootApplication
 public class Main {
     public static void main(String[] args) {
-        try {
-            DataSource db = Database.connect();
-            Database.init(db);
-            DiskService service = new DiskService(new DiskRepositoryDatabaseImpl(db),
-                    new DictionaryRepositoryDatabaseImpl(db, Table.TYPES),
-                    new DictionaryRepositoryDatabaseImpl(db, Table.CATEGORIES));
-            CmdController controller = new CmdController(service, new Scanner(System.in, StandardCharsets.UTF_8));
-            controller.run();
-        } catch (IOException | SQLException | IllegalStateException e) {
-            System.err.println("ошибка базы данных: " + e.getMessage());
-            System.exit(1);
-        }
+        SpringApplication.run(Main.class, args).close();
+    }
+
+    @Bean
+    Scanner scanner() {
+        return new Scanner(System.in, StandardCharsets.UTF_8);
+    }
+
+    @Bean
+    @ConditionalOnProperty(name = "app.console.enabled", havingValue = "true", matchIfMissing = true)
+    CommandLineRunner console(CmdController controller) {
+        return args -> controller.run();
     }
 }

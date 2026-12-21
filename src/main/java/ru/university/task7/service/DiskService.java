@@ -2,6 +2,9 @@ package ru.university.task7.service;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Service;
 import ru.university.task7.model.Category;
 import ru.university.task7.model.Disk;
 import ru.university.task7.model.DiskType;
@@ -9,6 +12,7 @@ import ru.university.task7.repository.DictionaryRepository;
 import ru.university.task7.repository.DictionaryRepositoryInMemoryImpl;
 import ru.university.task7.repository.DiskRepository;
 
+@Service
 public class DiskService {
     private final DiskRepository repo;
     private final DictionaryRepository types;
@@ -19,7 +23,9 @@ public class DiskService {
                 new DictionaryRepositoryInMemoryImpl("фильмы", "музыка", "ПО"));
     }
 
-    public DiskService(DiskRepository repo, DictionaryRepository types, DictionaryRepository categories) {
+    @Autowired
+    public DiskService(DiskRepository repo, @Qualifier("types") DictionaryRepository types,
+                       @Qualifier("categories") DictionaryRepository categories) {
         this.repo = repo;
         this.types = types;
         this.categories = categories;
